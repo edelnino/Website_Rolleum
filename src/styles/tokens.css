@@ -1,0 +1,208 @@
+@import "tailwindcss";
+
+/*
+ * Canonical Design System v0.4 — Rolleum (D&D Campaign Companion)
+ * Dark Theme: Warm Obsidian & Burnished Brass
+ * Light Theme: Illuminated Vellum & Bronze
+ * Source of truth: reference/DnD-Companion/docs/design/design.md & DndColor.kt
+ */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #12100E;
+  --color-surface: #1A1714;
+  --color-surface-low: #201C18;
+  --color-surface-container: #25201B;
+  --color-surface-high: #2F2922;
+  --color-surface-highest: #383129;
+
+  --color-on-surface: #F2EAE0;
+  --color-on-surface-variant: #BDB2A3;
+
+  --color-primary: #D4A853;
+  --color-on-primary: #1D1405;
+  --color-primary-container: #3D2E14;
+  --color-on-primary-container: #F7DFA8;
+
+  --color-secondary: #68A88B;
+  --color-on-secondary: #072116;
+  --color-secondary-container: #1B3529;
+  --color-on-secondary-container: #C3E8D5;
+
+  --color-tertiary: #D9935B;
+  --color-on-tertiary: #241103;
+  --color-tertiary-container: #422612;
+  --color-on-tertiary-container: #FAD8BC;
+
+  --color-outline: #877764;
+  --color-outline-variant: #3D342A;
+
+  --color-error: #E67777;
+  --color-error-container: #591D1D;
+  --color-on-error-container: #FAD6D6;
+
+  --color-hp-healthy: #5FA876;
+  --color-hp-bloodied: #D6943A;
+  --color-hp-critical: #E67777;
+  --color-info: #73A2C7;
+  --color-info-container: #1E2C3A;
+  --color-alcove: #171411;
+  --color-bevel-specular: rgba(255, 243, 209, 0.35);
+  --color-state-hover: rgba(242, 234, 224, 0.08);
+  --color-state-pressed: rgba(242, 234, 224, 0.12);
+  --color-scrim: rgba(18, 16, 14, 0.82);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --color-bg: #F3ECE0;
+  --color-surface: #FAF6EE;
+  --color-surface-low: #F2EBD9;
+  --color-surface-container: #EBE1CE;
+  --color-surface-high: #E0D3BC;
+  --color-surface-highest: #D6C6AA;
+
+  --color-on-surface: #1E1812;
+  --color-on-surface-variant: #5C5245;
+
+  --color-primary: #7A5412;
+  --color-on-primary: #FFFFFF;
+  --color-primary-container: #F2DFB8;
+  --color-on-primary-container: #332205;
+
+  --color-secondary: #1F6347;
+  --color-on-secondary: #FFFFFF;
+  --color-secondary-container: #D2E8DC;
+  --color-on-secondary-container: #0B3624;
+
+  --color-tertiary: #8F4A18;
+  --color-on-tertiary: #FFFFFF;
+  --color-tertiary-container: #F5DEC9;
+  --color-on-tertiary-container: #3D1C04;
+
+  --color-outline: #7A6D5D;
+  --color-outline-variant: #CEC1AA;
+
+  --color-error: #9E2A2B;
+  --color-error-container: #F7D7D7;
+  --color-on-error-container: #470909;
+
+  --color-hp-healthy: #1D613B;
+  --color-hp-bloodied: #824906;
+  --color-hp-critical: #9E2A2B;
+  --color-info: #2B5B84;
+  --color-info-container: #DCE8F2;
+  --color-alcove: #E5DCC7;
+  --color-bevel-specular: rgba(255, 243, 209, 0.45);
+  --color-state-hover: rgba(30, 24, 18, 0.06);
+  --color-state-pressed: rgba(30, 24, 18, 0.11);
+  --color-scrim: rgba(243, 236, 224, 0.86);
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 84px;
+  background-color: var(--color-bg);
+  color: var(--color-on-surface);
+  font-family: "Alegreya Sans", system-ui, -apple-system, sans-serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-bg);
+  color: var(--color-on-surface);
+  font-family: "Alegreya Sans", system-ui, -apple-system, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+.font-display {
+  font-family: "Cinzel", Georgia, serif;
+}
+
+.font-sans-ui {
+  font-family: "Alegreya Sans", system-ui, -apple-system, sans-serif;
+}
+
+.tabular-stats {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
+/* Accessible Verdigris Jade keyboard focus indicator (WCAG 2.2 AA) */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+
+/* Subtle matte grain texture overlay — kept low-opacity so text contrast remains AAA/AA */
+.bg-obsidian-grain {
+  background-image: url("/assets/chrome/texture-obsidian-grain.png");
+  background-repeat: repeat;
+}
+
+[data-theme="light"] .bg-obsidian-grain {
+  background-image: url("/assets/chrome/texture-vellum-grain.png");
+}
+
+.hero-radial-scrim {
+  background:
+    radial-gradient(ellipse at 72% 38%, rgba(212, 168, 83, 0.16), transparent 56%),
+    linear-gradient(180deg, rgba(18, 16, 14, 0.62) 0%, rgba(18, 16, 14, 0.86) 65%, #12100E 100%);
+}
+
+[data-theme="light"] .hero-radial-scrim {
+  background:
+    radial-gradient(ellipse at 72% 38%, rgba(122, 84, 18, 0.12), transparent 56%),
+    linear-gradient(180deg, rgba(243, 236, 224, 0.68) 0%, rgba(243, 236, 224, 0.88) 65%, #F3ECE0 100%);
+}
+
+.dungeon-section-scrim {
+  background: linear-gradient(
+    180deg,
+    var(--color-bg) 0%,
+    rgba(18, 16, 14, 0.78) 28%,
+    rgba(18, 16, 14, 0.84) 72%,
+    var(--color-bg) 100%
+  );
+}
+
+[data-theme="light"] .dungeon-section-scrim {
+  background: linear-gradient(
+    180deg,
+    var(--color-bg) 0%,
+    rgba(243, 236, 224, 0.84) 28%,
+    rgba(243, 236, 224, 0.88) 72%,
+    var(--color-bg) 100%
+  );
+}
+
+/* Bevel primary CTA specular edge */
+.bevel-primary-btn {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  box-shadow: inset 0 1px 0 var(--color-bevel-specular);
+  transition: filter 180ms ease, transform 160ms ease;
+}
+
+.bevel-primary-btn:hover {
+  filter: brightness(1.06);
+}
+
+.bevel-primary-btn:active {
+  transform: translateY(1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bevel-primary-btn:active {
+    transform: none;
+  }
+}
