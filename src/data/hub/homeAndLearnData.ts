@@ -107,7 +107,7 @@ export const HOME_DATA: Record<Locale, HomePageData> = {
         'Discover the world of Dungeons & Dragons. Learn the rules, explore your character, and understand the adventures that await around the table.',
       primaryCta: 'Start Exploring',
       secondaryCta: 'Explore D&D Companion',
-      d20Caption: 'The iconic 20-sided die — symbol of uncertain fate. Move your cursor to inspect.',
+      d20Caption: 'The iconic 20-sided die — drag to rotate 360° or tap to spin.',
     },
     whatIsDnd: {
       title: 'A story told together around a table.',
@@ -276,7 +276,7 @@ export const HOME_DATA: Record<Locale, HomePageData> = {
         'Kenali dunia Dungeons & Dragons dari dasar. Pelajari aturan main, pahami pembentukan karakter, dan siapkan dirimu untuk kisah di meja permainan.',
       primaryCta: 'Mulai Menjelajah',
       secondaryCta: 'Kenali D&D Companion',
-      d20Caption: 'Dadu 20 sisi yang ikonik — simbol ketidakpastian nasib. Arahkan kursor untuk melihat detail.',
+      d20Caption: 'Dadu 20 sisi yang ikonik — geser untuk memutar 360° atau ketuk untuk memutar.',
     },
     whatIsDnd: {
       title: 'Cerita yang dirajut bersama di satu meja.',

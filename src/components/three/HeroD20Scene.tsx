@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useMemo, useRef, type MutableRefObject, type PointerEvent } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { Environment, Lightformer, useGLTF } from '@react-three/drei'
 import { useReducedMotion } from 'motion/react'
@@ -187,17 +187,36 @@ function GoldenParticles({ reduced }: { reduced: boolean }) {
   )
 }
 
+interface DragSpinState {
+  isDragging: boolean
+  lastX: number
+  lastY: number
+  movedDistance: number
+  pendingYaw: number
+  pendingPitch: number
+  inertiaYaw: number
+  inertiaPitch: number
+}
+
+const WORLD_UP = new THREE.Vector3(0, 1, 0)
+const WORLD_RIGHT = new THREE.Vector3(1, 0, 0)
+
 function ObsidianD20Mesh({
   pointerOffset,
+  dragSpin,
   reduced,
   theme,
 }: {
-  pointerOffset: React.MutableRefObject<{ x: number; y: number }>
+  pointerOffset: MutableRefObject<{ x: number; y: number }>
+  dragSpin: MutableRefObject<DragSpinState>
   reduced: boolean
   theme: ThemeMode
 }) {
   const gltf = useGLTF('/assets/models/d20_black.glb')
   const groupRef = useRef<THREE.Group>(null)
+  const qYaw = useMemo(() => new THREE.Quaternion(), [])
+  const qPitch = useMemo(() => new THREE.Quaternion(), [])
+  const initializedRef = useRef(false)
 
   const { normalizedScene, derivedMaps, auraTexture } = useMemo(() => {
     const clone = gltf.scene.clone(true)
@@ -273,29 +292,58 @@ function ObsidianD20Mesh({
   useFrame((state, delta) => {
     if (!groupRef.current) return
 
+    if (!initializedRef.current) {
+      groupRef.current.rotation.set(0.28, 0.52, 0.06)
+      initializedRef.current = true
+    }
+
+    const spin = dragSpin.current
+    const safeDelta = Math.min(delta, 0.05)
+
+    // Consume 1:1 pointer drag displacement immediately
+    const dragYaw = spin.pendingYaw
+    const dragPitch = spin.pendingPitch
+    spin.pendingYaw = 0
+    spin.pendingPitch = 0
+
+    // Decay throw inertia (quickly while held still, smoothly after flick release)
     if (reduced) {
-      groupRef.current.rotation.set(0.32, 0.55, 0.08)
+      spin.inertiaYaw = 0
+      spin.inertiaPitch = 0
+    } else {
+      const dampingRate = spin.isDragging ? 10 : 2.4
+      const damping = Math.exp(-dampingRate * safeDelta)
+      spin.inertiaYaw *= damping
+      spin.inertiaPitch *= damping
+      if (Math.abs(spin.inertiaYaw) < 0.0004) spin.inertiaYaw = 0
+      if (Math.abs(spin.inertiaPitch) < 0.0004) spin.inertiaPitch = 0
+    }
+
+    const totalYaw =
+      dragYaw +
+      (spin.isDragging ? 0 : spin.inertiaYaw) +
+      (!reduced && !spin.isDragging ? safeDelta * 0.28 + pointerOffset.current.x * 0.0028 : 0)
+    const totalPitch =
+      dragPitch +
+      (spin.isDragging ? 0 : spin.inertiaPitch) +
+      (!reduced && !spin.isDragging ? pointerOffset.current.y * 0.0022 : 0)
+
+    if (totalYaw !== 0) {
+      qYaw.setFromAxisAngle(WORLD_UP, totalYaw)
+      groupRef.current.quaternion.premultiply(qYaw)
+    }
+    if (totalPitch !== 0) {
+      qPitch.setFromAxisAngle(WORLD_RIGHT, totalPitch)
+      groupRef.current.quaternion.premultiply(qPitch)
+    }
+
+    if (reduced) {
       groupRef.current.position.y = 0
       return
     }
 
     const t = state.clock.elapsedTime
     const scrollProgress = Math.min(1, (typeof window !== 'undefined' ? window.scrollY : 0) / 700)
-
-    groupRef.current.rotation.y += delta * 0.34
-    const targetRotX = 0.28 + pointerOffset.current.y * 0.45 + scrollProgress * 0.45
-    const targetRotZ = pointerOffset.current.x * -0.35
-
-    groupRef.current.rotation.x = THREE.MathUtils.lerp(
-      groupRef.current.rotation.x,
-      targetRotX,
-      Math.min(1, delta * 3.5),
-    )
-    groupRef.current.rotation.z = THREE.MathUtils.lerp(
-      groupRef.current.rotation.z,
-      targetRotZ,
-      Math.min(1, delta * 3.5),
-    )
     groupRef.current.position.y = Math.sin(t * 1.25) * 0.08 - scrollProgress * 0.14
   })
 
@@ -321,21 +369,84 @@ function ObsidianD20Mesh({
 export default function HeroD20Scene({ theme }: { theme: ThemeMode }) {
   const reduced = Boolean(useReducedMotion())
   const pointerOffset = useRef({ x: 0, y: 0 })
+  const dragSpin = useRef<DragSpinState>({
+    isDragging: false,
+    lastX: 0,
+    lastY: 0,
+    movedDistance: 0,
+    pendingYaw: 0,
+    pendingPitch: 0,
+    inertiaYaw: 0,
+    inertiaPitch: 0,
+  })
+
+  const releaseDrag = (e?: PointerEvent<HTMLDivElement>) => {
+    if (!dragSpin.current.isDragging) return
+    const wasTap = dragSpin.current.movedDistance < 5
+    dragSpin.current.isDragging = false
+    if (e && e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId)
+    }
+    // Gentle spin impulse on quick click/tap without moving far
+    if (wasTap && !reduced) {
+      dragSpin.current.inertiaYaw += 0.16
+      dragSpin.current.inertiaPitch += 0.06
+    }
+  }
 
   return (
     <div
-      className="h-full w-full"
-      onPointerMove={(e) => {
-        if (reduced) return
-        const rect = e.currentTarget.getBoundingClientRect()
-        if (!rect.width || !rect.height) return
-        pointerOffset.current = {
-          x: ((e.clientX - rect.left) / rect.width) * 2 - 1,
-          y: ((e.clientY - rect.top) / rect.height) * 2 - 1,
-        }
+      role="img"
+      aria-label="Interactive 3D Obsidian and Brass D20 die — drag or click to spin 360 degrees"
+      className="h-full w-full cursor-grab touch-none select-none active:cursor-grabbing"
+      onPointerDown={(e) => {
+        dragSpin.current.isDragging = true
+        dragSpin.current.lastX = e.clientX
+        dragSpin.current.lastY = e.clientY
+        dragSpin.current.movedDistance = 0
+        dragSpin.current.pendingYaw = 0
+        dragSpin.current.pendingPitch = 0
+        dragSpin.current.inertiaYaw = 0
+        dragSpin.current.inertiaPitch = 0
+        e.currentTarget.setPointerCapture(e.pointerId)
       }}
+      onPointerMove={(e) => {
+        const rect = e.currentTarget.getBoundingClientRect()
+        if (rect.width && rect.height && !reduced) {
+          pointerOffset.current = {
+            x: ((e.clientX - rect.left) / rect.width) * 2 - 1,
+            y: ((e.clientY - rect.top) / rect.height) * 2 - 1,
+          }
+        }
+
+        if (!dragSpin.current.isDragging) return
+        const dx = e.clientX - dragSpin.current.lastX
+        const dy = e.clientY - dragSpin.current.lastY
+        dragSpin.current.lastX = e.clientX
+        dragSpin.current.lastY = e.clientY
+        dragSpin.current.movedDistance += Math.hypot(dx, dy)
+
+        const stepYaw = dx * 0.012
+        const stepPitch = dy * 0.012
+        dragSpin.current.pendingYaw += stepYaw
+        dragSpin.current.pendingPitch += stepPitch
+        dragSpin.current.inertiaYaw = THREE.MathUtils.clamp(
+          dragSpin.current.inertiaYaw * 0.35 + stepYaw * 0.85,
+          -0.42,
+          0.42,
+        )
+        dragSpin.current.inertiaPitch = THREE.MathUtils.clamp(
+          dragSpin.current.inertiaPitch * 0.35 + stepPitch * 0.85,
+          -0.42,
+          0.42,
+        )
+      }}
+      onPointerUp={(e) => releaseDrag(e)}
+      onPointerCancel={(e) => releaseDrag(e)}
       onPointerLeave={() => {
         pointerOffset.current = { x: 0, y: 0 }
+        if (!dragSpin.current.isDragging) return
+        dragSpin.current.isDragging = false
       }}
     >
       <Canvas
@@ -377,7 +488,12 @@ export default function HeroD20Scene({ theme }: { theme: ThemeMode }) {
         </Environment>
 
         <Suspense fallback={null}>
-          <ObsidianD20Mesh pointerOffset={pointerOffset} reduced={reduced} theme={theme} />
+          <ObsidianD20Mesh
+            pointerOffset={pointerOffset}
+            dragSpin={dragSpin}
+            reduced={reduced}
+            theme={theme}
+          />
         </Suspense>
         <GoldenParticles reduced={reduced} />
       </Canvas>
